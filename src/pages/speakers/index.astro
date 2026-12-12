@@ -1,0 +1,75 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { slugify, withBase } from '../../lib/taxonomy';
+
+const entries = await getCollection('entries');
+
+interface SpeakerSummary {
+  slug: string;
+  name: string;
+  roles: Set<string>;
+  count: number;
+  latestDate: Date;
+}
+
+const speakerMap = new Map<string, SpeakerSummary>();
+
+for (const entry of entries) {
+  const slug = slugify(entry.data.speaker);
+  const existing = speakerMap.get(slug);
+  if (existing) {
+    existing.roles.add(entry.data.speaker_role);
+    existing.count += 1;
+    if (entry.data.date > existing.latestDate) {
+      existing.latestDate = entry.data.date;
+    }
+  } else {
+    speakerMap.set(slug, {
+      slug,
+      name: entry.data.speaker,
+      roles: new Set([entry.data.speaker_role]),
+      count: 1,
+      latestDate: entry.data.date,
+    });
+  }
+}
+
+const speakers = [...speakerMap.values()].sort((a, b) =>
+  a.name.localeCompare(b.name)
+);
+---
+
+<BaseLayout title="Tracked Speakers — Observatory">
+  <section class="mb-8 pb-5 border-b border-stone-300">
+    <h1 class="font-editorial text-3xl font-bold text-stone-950">
+      Tracked Speakers
+    </h1>
+    <p class="mt-2 text-sm text-stone-700">
+      Longitudinal index of institutional figures whose public pronouncements are cataloged in the observatory.
+    </p>
+  </section>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    {
+      speakers.map((speaker) => (
+        <a
+          href={withBase(`/speakers/${speaker.slug}`)}
+          class="block bg-white border border-stone-200 rounded-lg p-5 hover:border-stone-400 transition-colors shadow-xs"
+        >
+          <div class="flex items-baseline justify-between gap-2">
+            <h2 class="font-editorial text-xl font-bold text-stone-950">
+              {speaker.name}
+            </h2>
+            <span class="text-xs font-mono text-stone-600 bg-stone-100 px-2 py-0.5 rounded">
+              {speaker.count} {speaker.count === 1 ? 'entry' : 'entries'}
+            </span>
+          </div>
+          <p class="mt-1.5 text-sm text-stone-600">
+            {[...speaker.roles].join(' · ')}
+          </p>
+        </a>
+      ))
+    }
+  </div>
+</BaseLayout>

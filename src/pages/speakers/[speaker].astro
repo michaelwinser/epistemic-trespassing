@@ -1,0 +1,73 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import { slugify, withBase } from '../../lib/taxonomy';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('entries');
+  const grouped = new Map<
+    string,
+    { speakerName: string; entries: CollectionEntry<'entries'>[] }
+  >();
+
+  for (const entry of entries) {
+    const slug = slugify(entry.data.speaker);
+    const existing = grouped.get(slug);
+    if (existing) {
+      existing.entries.push(entry);
+    } else {
+      grouped.set(slug, {
+        speakerName: entry.data.speaker,
+        entries: [entry],
+      });
+    }
+  }
+
+  return [...grouped.entries()].map(([speaker, group]) => ({
+    params: { speaker },
+    props: {
+      speakerName: group.speakerName,
+      entries: group.entries.sort(
+        (a, b) => b.data.date.getTime() - a.data.date.getTime()
+      ),
+    },
+  }));
+}
+
+interface Props {
+  speakerName: string;
+  entries: CollectionEntry<'entries'>[];
+}
+
+const { speakerName, entries } = Astro.props;
+const roles = [...new Set(entries.map((entry) => entry.data.speaker_role))];
+---
+
+<BaseLayout title={`${speakerName} — Speaker Index`}>
+  <div class="mb-6">
+    <a
+      href={withBase('/speakers')}
+      class="text-xs font-mono uppercase tracking-wider text-stone-600 hover:text-stone-950"
+    >
+      &larr; All Speakers
+    </a>
+  </div>
+
+  <section class="mb-8 pb-5 border-b border-stone-300">
+    <p class="text-xs font-mono uppercase tracking-wider text-stone-500">
+      Speaker Dossier
+    </p>
+    <h1 class="font-editorial text-3xl font-bold text-stone-950 mt-1">
+      {speakerName}
+    </h1>
+    <p class="mt-1.5 text-sm text-stone-700">{roles.join(' · ')}</p>
+    <p class="mt-2 text-xs font-mono text-stone-500">
+      {entries.length} documented {entries.length === 1 ? 'pronouncement' : 'pronouncements'}
+    </p>
+  </section>
+
+  <section class="space-y-5">
+    {entries.map((entry) => <EntryCard entry={entry} />)}
+  </section>
+</BaseLayout>

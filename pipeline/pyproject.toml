@@ -1,0 +1,17 @@
+[project]
+name = "epistemic-trespassing-pipeline"
+version = "0.1.0"
+description = "Two-pass Gemini ingestion pipeline for the Institutional Rhetoric & Epistemic Observatory"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "google-genai>=1.0.0",
+    "pydantic>=2.0.0",
+    "pyyaml>=6.0.0",
+    "trafilatura>=1.12.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+]

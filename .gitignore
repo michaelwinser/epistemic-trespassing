@@ -1,0 +1,19 @@
+# Node / Astro
+node_modules/
+dist/
+.astro/
+
+# Python / uv
+pipeline/.venv/
+pipeline/__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store

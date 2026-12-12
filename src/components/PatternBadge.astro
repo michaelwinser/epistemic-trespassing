@@ -1,0 +1,28 @@
+---
+import { PATTERN_META, type PatternType, withBase } from '../lib/taxonomy';
+
+interface Props {
+  pattern: PatternType;
+  linked?: boolean;
+}
+
+const { pattern, linked = false } = Astro.props;
+const meta = PATTERN_META[pattern];
+---
+
+{
+  linked ? (
+    <a
+      href={withBase(`/patterns/${pattern}`)}
+      class={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide uppercase transition-opacity hover:opacity-85 ${meta.badgeClass}`}
+    >
+      {meta.label}
+    </a>
+  ) : (
+    <span
+      class={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wide uppercase ${meta.badgeClass}`}
+    >
+      {meta.label}
+    </span>
+  )
+}

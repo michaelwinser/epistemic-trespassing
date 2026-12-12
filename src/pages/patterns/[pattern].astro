@@ -1,0 +1,74 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import PatternBadge from '../../components/PatternBadge.astro';
+import {
+  ALL_PATTERNS,
+  PATTERN_META,
+  type PatternType,
+  withBase,
+} from '../../lib/taxonomy';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('entries');
+  return ALL_PATTERNS.map((pattern) => ({
+    params: { pattern },
+    props: {
+      pattern,
+      entries: entries
+        .filter((entry) => entry.data.pattern_type === pattern)
+        .sort((a, b) => b.data.date.getTime() - a.data.date.getTime()),
+    },
+  }));
+}
+
+interface Props {
+  pattern: PatternType;
+  entries: CollectionEntry<'entries'>[];
+}
+
+const { pattern, entries } = Astro.props;
+const meta = PATTERN_META[pattern];
+---
+
+<BaseLayout title={`${meta.label} — Pattern Index`}>
+  <div class="mb-6">
+    <a
+      href={withBase('/patterns')}
+      class="text-xs font-mono uppercase tracking-wider text-stone-600 hover:text-stone-950"
+    >
+      &larr; All Patterns
+    </a>
+  </div>
+
+  <section class="mb-8 pb-5 border-b border-stone-300">
+    <div class="flex items-center gap-3">
+      <PatternBadge pattern={pattern} />
+      <span class="text-xs font-mono text-stone-500">
+        {meta.theoreticalRoot}
+      </span>
+    </div>
+    <h1 class="font-editorial text-3xl font-bold text-stone-950 mt-2">
+      {meta.label}
+    </h1>
+    <p class="mt-2 text-sm text-stone-700 leading-relaxed max-w-3xl">
+      {meta.description}
+    </p>
+    <p class="mt-2 text-xs font-mono text-stone-500">
+      {entries.length} {entries.length === 1 ? 'entry' : 'entries'} recorded
+    </p>
+  </section>
+
+  <section class="space-y-5">
+    {
+      entries.length === 0 ? (
+        <div class="bg-white border border-stone-200 rounded-lg p-6 text-sm text-stone-600">
+          No entries classified under <strong>{meta.label}</strong> yet.
+        </div>
+      ) : (
+        entries.map((entry) => <EntryCard entry={entry} />)
+      )
+    }
+  </section>
+</BaseLayout>

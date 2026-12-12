@@ -1,0 +1,55 @@
+---
+import { withBase } from '../lib/taxonomy';
+
+const pagefindCss = withBase('/pagefind/pagefind-ui.css');
+const pagefindJs = withBase('/pagefind/pagefind-ui.js');
+---
+
+<section aria-label="Search observatory entries" class="mb-8">
+  <div
+    id="pagefind-search"
+    data-css={pagefindCss}
+    data-js={pagefindJs}
+    class="bg-white border border-stone-300 rounded-lg p-3 sm:p-4 shadow-xs"
+  >
+    <p id="pagefind-fallback" class="text-xs text-stone-500 font-mono">
+      Loading full-text search index...
+    </p>
+  </div>
+</section>
+
+<script>
+  const container = document.getElementById('pagefind-search');
+  const fallback = document.getElementById('pagefind-fallback');
+  const cssUrl = container?.dataset.css;
+  const jsUrl = container?.dataset.js;
+
+  if (container && cssUrl && jsUrl) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = cssUrl;
+    document.head.appendChild(link);
+
+    const script = document.createElement('script');
+    script.src = jsUrl;
+    script.onload = () => {
+      if (fallback) fallback.remove();
+      const PagefindUI = (window as unknown as { PagefindUI?: new (opts: Record<string, unknown>) => unknown }).PagefindUI;
+      if (PagefindUI) {
+        new PagefindUI({
+          element: '#pagefind-search',
+          showSubResults: true,
+          showImages: false,
+          excerptLength: 24,
+        });
+      }
+    };
+    script.onerror = () => {
+      if (fallback) {
+        fallback.textContent =
+          'Search index activates after `npm run build` (Pagefind indexes the static dist/ output).';
+      }
+    };
+    document.body.appendChild(script);
+  }
+</script>
